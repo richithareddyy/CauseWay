@@ -234,6 +234,10 @@ unchanged. Full results: [extension report](docs/extension.md).
 The reference comparisons and the paired hidden-feature analysis in the extension report are labelled
 post hoc where they were added after the frozen run was read.
 
+### Validation extension results
+
+A separately versioned [validation extension](docs/extension.md) applies new selection rules to a second randomized dataset (Criteo Uplift v2.1), which pools several advertising tests. Estimators given the true selection rule show no detectable bias. Nonlinear selection breaks the linear-propensity weighting and AIPW estimates for visits. Hiding a selection variable shifts every reported adjusted estimate for visits, a comparison added after the frozen run had been read. Treatment in the released file is slightly predictable from the features, and adjusting for them moves the reference effect for visits, so which estimators count as biased there depends on the reference: with the variable hidden, weighting and AIPW match the unadjusted one.
+
 ## What we can conclude
 
 - Assignment to either e-mail increased two-week spend, visits and conversions among these customers, and
@@ -268,6 +272,13 @@ post hoc where they were added after the frozen run was read.
   why every alternative specification is reported.
 - **Observational identification.** Any use of Part II's methods outside a benchmark rests on
   unconfoundedness and positivity, which observed data cannot establish.
+
+### Short limitations list
+
+- The effects are of being assigned an email. Receiving or opening it was not recorded.
+- The Hillstrom data come from a single experiment, with a short outcome window and no cost or margin data.
+- The biased samples use selection rules chosen in advance. Recovering the estimate there does not show that a method identifies effects in other observational data.
+- The experimental estimate used as the benchmark has its own sampling uncertainty.
 
 ## What is implemented
 
@@ -321,6 +332,25 @@ tables behind the README and findings numbers are committed under `reports/resul
 
 The data are not stored in this repository. Hillstrom's source states no license, so the pipeline downloads
 the file from the original publisher. The dataset terms are in the [README](README.md#data-and-licenses).
+
+### Reproduction notes
+
+A rerun stamps the tables with the current commit. `make verify` still checks every number and notes that they come from a rerun; `git restore reports docs` returns to the published run.
+
+The extension needs a manual download: put the file named in [`configs/extension/criteo_gate.toml`](configs/extension/criteo_gate.toml) into `data/raw/criteo/`, then run:
+
+```bash
+make extension-data
+make extension
+```
+
+The aggregate tables behind the numbers here and in the findings report are committed under [`reports/results/`](reports/results); after `make setup`, `make verify` checks each number against the committed files without rerunning anything. It does not cover the extension, whose tables are not committed.
+
+That was an earlier timed run, not the run behind the committed tables, and it excludes the extension. Dataset files are checksum-verified before use; configurations fix the benchmark design and random seeds. Each analysis records its data checksums, code commit, and package versions, and either the benchmark specification or its plan version; the robustness plan itself is not recorded.
+
+The comparison includes matching, weighting, regression, AIPW, and double machine learning (DML). The AIPW estimates are implemented here and checked against EconML. The DML estimates come from DoubleML and are checked against a score written here. Both checks use the first draws of each scenario. The plans for the benchmark, heterogeneity, robustness, and extension analyses were committed before the code that runs them; the experiment's plan file was committed together with its analysis, after the design record it encodes. Commit order records that sequence but cannot prove what had been inspected. The targeting policies are evaluated on data, not deployed campaigns.
+
+CI runs linting, a dependency check, an import check, and the tests on every push to `main` and on pull requests.
 
 ## Checks
 
